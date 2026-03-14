@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Capa — Planilha Financeira Familiar PRO</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --navy:    #0B1F3A;
+    --navy2:   #122848;
+    --blue:    #1D5FBE;
+    --teal:    #0AAFB8;
+    --gold:    #E9C46A;
+    --gold2:   #F4A261;
+    --green:   #2DC97E;
+    --white:   #F8FAFF;
+    --muted:   #8BA3C1;
+    --line:    rgba(255,255,255,0.08);
+  }
+
+  html, body {
+    width: 1080px;
+    height: 1080px;
+    overflow: hidden;
+    font-family: 'DM Sans', sans-serif;
+    background: var(--navy);
+    color: var(--white);
+  }
+
+  .canvas {
+    width: 1080px;
+    height: 1080px;
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(135deg, #071325 0%, #0B1F3A 40%, #0d2847 70%, #0a1e38 100%);
+  }
+
+  /* ── NOISE TEXTURE OVERLAY ── */
+  .canvas::before {
+    content: '';
+    position: absolute; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    opacity: 0.35;
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  /* ── MESH GRADIENT BLOBS ── */
+  .blob {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(90px);
+    pointer-events: none;
+    z-index: 0;
+  }
+  .blob-1 {
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(29,95,190,0.35) 0%, transparent 70%);
+    top: -150px; left: -100px;
+  }
+  .blob-2 {
+    width: 500px; height: 500px;
+    background: radial-gradient(circle, rgba(10,175,184,0.2) 0%, transparent 70%);
+    bottom: -100px; right: -80px;
+  }
+  .blob-3 {
+    width: 400px; height: 400px;
+    background: radial-gradient(circle, rgba(233,196,106,0.12) 0%, transparent 70%);
+    top: 300px; right: 100px;
+  }
+  .blob-4 {
+    width: 350px; height: 350px;
+    background: radial-gradient(circle, rgba(45,201,126,0.1) 0%, transparent 70%);
+    bottom: 200px; left: 50px;
+  }
+
+  /* ── GRID LINES ── */
+  .grid {
+    position: absolute; inset: 0;
+    z-index: 1;
+    background-image:
+      linear-gradient(var(--line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size: 60px 60px;
+    mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, black 30%, transparent 100%);
+  }
+
+  /* ── DIAGONAL ACCENT LINE ── */
+  .diag {
+    position: absolute;
+    width: 3px;
+    height: 700px;
+    background: linear-gradient(to bottom, transparent, var(--teal), var(--gold), transparent);
+    transform: rotate(-20deg);
+    right: 220px;
+    top: -80px;
+    z-index: 2;
+    opacity: 0.4;
+  }
+  .diag-2 {
+    position: absolute;
+    width: 1px;
+    height: 500px;
+    background: linear-gradient(to bottom, transparent, rgba(29,95,190,0.6), transparent);
+    transform: rotate(-20deg);
+    right: 260px;
+    top: 0px;
+    z-index: 2;
+    opacity: 0.5;
+  }
+
+  /* ── TOP BAR ── */
+  .topbar {
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 6px;
+    background: linear-gradient(90deg, var(--blue), var(--teal), var(--gold), var(--gold2), var(--green), var(--blue));
+    background-size: 200% 100%;
+    z-index: 10;
+    animation: shimmer 4s ease infinite;
+  }
+  @keyframes shimmer {
+    0% { background-position: 0% 0%; }
+    50% { background-position: 100% 0%; }
+    100% { background-position: 0% 0%; }
+  }
+
+  /* ── MAIN LAYOUT ── */
+  .content {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    padding: 70px 80px 60px 80px;
+  }
+
+  /* ── BADGE ── */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(10,175,184,0.12);
+    border: 1px solid rgba(10,175,184,0.35);
+    border-radius: 100px;
+    padding: 8px 20px;
+    width: fit-content;
+    margin-bottom: 36px;
+    animation: fadeUp 0.6s ease both;
+  }
+  .badge-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--teal);
+    box-shadow: 0 0 10px var(--teal);
+    animation: pulse 2s ease infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.6; transform: scale(0.85); }
+  }
+  .badge-text {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--teal);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  /* ── HEADLINE ── */
+  .headline {
+    animation: fadeUp 0.7s 0.1s ease both;
+    margin-bottom: 10px;
+  }
+  .headline-pre {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 18px;
+    font-weight: 300;
+    color: var(--muted);
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .headline-main {
+    font-family: 'Playfair Display', serif;
+    font-size: 92px;
+    font-weight: 900;
+    line-height: 0.95;
+    letter-spacing: -2px;
+    color: var(--white);
+    display: block;
+  }
+  .headline-main .accent {
+    color: transparent;
+    -webkit-text-stroke: 2px var(--gold);
+  }
+  .headline-main .highlight {
+    background: linear-gradient(135deg, var(--gold) 0%, var(--gold2) 50%, var(--teal) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  /* ── SUBTITLE ── */
+  .subtitle {
+    font-size: 22px;
+    font-weight: 300;
+    color: var(--muted);
+    line-height: 1.5;
+    max-width: 540px;
+    margin-top: 28px;
+    margin-bottom: 48px;
+    animation: fadeUp 0.7s 0.2s ease both;
+  }
+  .subtitle strong {
+    color: var(--white);
+    font-weight: 500;
+  }
+
+  /* ── FEATURE PILLS ── */
+  .pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 52px;
+    animation: fadeUp 0.7s 0.3s ease both;
+  }
+  .pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 8px;
+    padding: 10px 18px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--white);
+    backdrop-filter: blur(4px);
+    transition: all 0.3s ease;
+  }
+  .pill .icon {
+    font-size: 16px;
+  }
+  .pill.green  { border-color: rgba(45,201,126,0.3); color: #7EECC0; }
+  .pill.teal   { border-color: rgba(10,175,184,0.3); color: #5FD6DE; }
+  .pill.gold   { border-color: rgba(233,196,106,0.3); color: var(--gold); }
+  .pill.blue   { border-color: rgba(29,95,190,0.35); color: #85AEFF; }
+  .pill.red    { border-color: rgba(239,68,68,0.3); color: #FDA5A5; }
+  .pill.purple { border-color: rgba(139,92,246,0.3); color: #C4B5FD; }
+
+  /* ── STATS ROW ── */
+  .stats {
+    display: flex;
+    gap: 0;
+    animation: fadeUp 0.7s 0.4s ease both;
+  }
+  .stat {
+    display: flex;
+    flex-direction: column;
+    padding: 0 36px 0 0;
+    margin-right: 36px;
+    border-right: 1px solid rgba(255,255,255,0.1);
+  }
+  .stat:last-child {
+    border-right: none;
+  }
+  .stat-number {
+    font-family: 'Playfair Display', serif;
+    font-size: 42px;
+    font-weight: 700;
+    line-height: 1;
+    background: linear-gradient(135deg, var(--gold), var(--teal));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .stat-label {
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--muted);
+    margin-top: 5px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+
+  /* ── RIGHT: MOCKUP CARD ── */
+  .mockup-area {
+    position: absolute;
+    right: 60px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 380px;
+    animation: floatIn 0.9s 0.3s ease both;
+    z-index: 6;
+  }
+
+  @keyframes floatIn {
+    from { opacity: 0; transform: translateY(calc(-50% + 40px)); }
+    to   { opacity: 1; transform: translateY(-50%); }
+  }
+
+  .mockup-card {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 20px;
+    overflow: hidden;
+    backdrop-filter: blur(20px);
+    box-shadow:
+      0 40px 80px rgba(0,0,0,0.5),
+      0 0 0 1px rgba(255,255,255,0.05),
+      inset 0 1px 0 rgba(255,255,255,0.1);
+  }
+
+  .card-header {
+    background: linear-gradient(135deg, #1a3a6e, #0f2d58);
+    padding: 20px 22px 16px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+  }
+  .card-title {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--teal);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+  .card-kpis {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .kpi-box {
+    background: rgba(255,255,255,0.06);
+    border-radius: 10px;
+    padding: 12px 14px;
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+  .kpi-label {
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 4px;
+  }
+  .kpi-value {
+    font-family: 'DM Mono', monospace;
+    font-size: 18px;
+    font-weight: 500;
+  }
+  .kpi-value.green { color: var(--green); }
+  .kpi-value.red   { color: #FF6B6B; }
+  .kpi-value.gold  { color: var(--gold); }
+  .kpi-value.blue  { color: #85AEFF; }
+
+  .card-body {
+    padding: 18px 22px;
+  }
+
+  /* Mini bar chart */
+  .mini-chart-label {
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 12px;
+  }
+  .bars {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    height: 80px;
+    margin-bottom: 6px;
+  }
+  .bar-group {
+    flex: 1;
+    display: flex;
+    gap: 3px;
+    align-items: flex-end;
+    height: 100%;
+  }
+  .bar {
+    flex: 1;
+    border-radius: 4px 4px 0 0;
+    position: relative;
+    transition: all 0.3s ease;
+  }
+  .bar.income { background: linear-gradient(to top, #1D7A4A, var(--green)); }
+  .bar.expense { background: linear-gradient(to top, #B83232, #FF6B6B); }
+  .bar-months {
+    display: flex;
+    gap: 8px;
+  }
+  .bar-month {
+    flex: 1;
+    text-align: center;
+    font-size: 10px;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* Mini table */
+  .mini-table {
+    margin-top: 16px;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+  .mini-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 12px;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    font-size: 12px;
+  }
+  .mini-row:last-child { border-bottom: none; }
+  .mini-row:nth-child(odd) { background: rgba(255,255,255,0.03); }
+  .mini-cat {
+    display: flex; align-items: center; gap: 8px;
+    color: rgba(255,255,255,0.75);
+  }
+  .mini-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+  }
+  .mini-val { font-family: 'DM Mono', monospace; color: #FF8A8A; font-size: 12px; }
+  .mini-bar-bg {
+    width: 60px; height: 5px; background: rgba(255,255,255,0.08);
+    border-radius: 10px; overflow: hidden; margin-left: 8px;
+  }
+  .mini-bar-fill { height: 100%; border-radius: 10px; }
+
+  /* Progress ring */
+  .ring-row {
+    display: flex;
+    gap: 12px;
+    margin-top: 16px;
+    justify-content: space-around;
+  }
+  .ring-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+  .ring-item svg { transform: rotate(-90deg); }
+  .ring-label {
+    font-size: 10px;
+    color: var(--muted);
+    text-align: center;
+    max-width: 70px;
+  }
+  .ring-pct {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    margin-top: -2px;
+  }
+
+  /* ── BOTTOM SEAL ── */
+  .bottom-seal {
+    position: absolute;
+    bottom: 52px;
+    left: 80px;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    animation: fadeUp 0.7s 0.5s ease both;
+    z-index: 6;
+  }
+  .seal {
+    width: 72px; height: 72px;
+    border-radius: 50%;
+    border: 2px solid rgba(233,196,106,0.5);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: rgba(233,196,106,0.08);
+    font-size: 10px;
+    color: var(--gold);
+    text-align: center;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    line-height: 1.3;
+  }
+  .seal .seal-icon { font-size: 18px; margin-bottom: 2px; }
+  .seal-text {
+    font-size: 13px;
+    color: var(--muted);
+    max-width: 300px;
+    line-height: 1.5;
+  }
+  .seal-text strong { color: var(--white); }
+
+  /* ── CORNER ORNAMENT ── */
+  .corner-tl, .corner-br {
+    position: absolute;
+    width: 60px; height: 60px;
+    z-index: 6;
+    opacity: 0.4;
+  }
+  .corner-tl { top: 20px; left: 20px; border-top: 2px solid var(--teal); border-left: 2px solid var(--teal); border-radius: 4px 0 0 0; }
+  .corner-br { bottom: 20px; right: 20px; border-bottom: 2px solid var(--gold); border-right: 2px solid var(--gold); border-radius: 0 0 4px 0; }
+
+  /* ── ANIMATIONS ── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ── FLOATING PARTICLES ── */
+  .particles {
+    position: absolute; inset: 0; z-index: 2; pointer-events: none;
+  }
+  .particle {
+    position: absolute;
+    border-radius: 50%;
+    opacity: 0;
+    animation: particleFloat linear infinite;
+  }
+  @keyframes particleFloat {
+    0%   { opacity: 0; transform: translateY(0) scale(0); }
+    10%  { opacity: 0.7; }
+    90%  { opacity: 0.3; }
+    100% { opacity: 0; transform: translateY(-300px) scale(1.5); }
+  }
+
+  /* ── PRINT / SCREENSHOT ── */
+  @media print {
+    html, body { width: 1080px; height: 1080px; }
+    .canvas { width: 1080px; height: 1080px; }
+  }
+</style>
+</head>
+<body>
+<div class="canvas">
+
+  <!-- Background elements -->
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+  <div class="blob blob-3"></div>
+  <div class="blob blob-4"></div>
+  <div class="grid"></div>
+  <div class="diag"></div>
+  <div class="diag-2"></div>
+  <div class="topbar"></div>
+  <div class="corner-tl"></div>
+  <div class="corner-br"></div>
+
+  <!-- Particles -->
+  <div class="particles" id="particles"></div>
+
+  <!-- MAIN CONTENT -->
+  <div class="content">
+
+    <!-- Badge -->
+    <div class="badge">
+      <div class="badge-dot"></div>
+      <span class="badge-text">Produto Digital · Excel</span>
+    </div>
+
+    <!-- Headline -->
+    <div class="headline">
+      <p class="headline-pre">Planilha Financeira</p>
+      <span class="headline-main">
+        <span class="highlight">Familiar</span><br>
+        <span class="accent">PRO</span>
+      </span>
+    </div>
+
+    <!-- Subtitle -->
+    <p class="subtitle">
+      Controle completo das suas finanças em um só lugar.<br>
+      <strong>Dashboard automático, sem complicação.</strong>
+    </p>
+
+    <!-- Feature Pills -->
+    <div class="pills">
+      <div class="pill green"><span class="icon">📊</span> Dashboard Automático</div>
+      <div class="pill teal"><span class="icon">📝</span> 500 Lançamentos</div>
+      <div class="pill gold"><span class="icon">🎯</span> Orçamento Mensal</div>
+      <div class="pill red"><span class="icon">💳</span> Controle de Dívidas</div>
+      <div class="pill blue"><span class="icon">📈</span> Investimentos</div>
+      <div class="pill purple"><span class="icon">🏆</span> Metas Financeiras</div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats">
+      <div class="stat">
+        <span class="stat-number">7</span>
+        <span class="stat-label">Abas completas</span>
+      </div>
+      <div class="stat">
+        <span class="stat-number">2.226</span>
+        <span class="stat-label">Fórmulas ativas</span>
+      </div>
+      <div class="stat">
+        <span class="stat-number">100%</span>
+        <span class="stat-label">Automático</span>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+
+  <!-- MOCKUP CARD -->
+  <div class="mockup-area">
+    <div class="mockup-card">
+
+      <!-- Card Header: KPIs -->
+      <div class="card-header">
+        <div class="card-title">📊 Dashboard · Jan 2025</div>
+        <div class="card-kpis">
+          <div class="kpi-box">
+            <div class="kpi-label">Receita</div>
+            <div class="kpi-value green">R$ 5.300</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label">Despesas</div>
+            <div class="kpi-value red">R$ 3.760</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label">Saldo</div>
+            <div class="kpi-value gold">R$ 1.540</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-label">Dívidas</div>
+            <div class="kpi-value blue">R$ 14.250</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Card Body -->
+      <div class="card-body">
+
+        <!-- Mini Bar Chart -->
+        <div class="mini-chart-label">Receita vs Despesa (6 meses)</div>
+        <div class="bars">
+          <div class="bar-group">
+            <div class="bar income"  style="height:55%"></div>
+            <div class="bar expense" style="height:40%"></div>
+          </div>
+          <div class="bar-group">
+            <div class="bar income"  style="height:60%"></div>
+            <div class="bar expense" style="height:52%"></div>
+          </div>
+          <div class="bar-group">
+            <div class="bar income"  style="height:65%"></div>
+            <div class="bar expense" style="height:44%"></div>
+          </div>
+          <div class="bar-group">
+            <div class="bar income"  style="height:58%"></div>
+            <div class="bar expense" style="height:60%"></div>
+          </div>
+          <div class="bar-group">
+            <div class="bar income"  style="height:70%"></div>
+            <div class="bar expense" style="height:48%"></div>
+          </div>
+          <div class="bar-group">
+            <div class="bar income"  style="height:72%"></div>
+            <div class="bar expense" style="height:56%"></div>
+          </div>
+        </div>
+        <div class="bar-months">
+          <div class="bar-month">Ago</div>
+          <div class="bar-month">Set</div>
+          <div class="bar-month">Out</div>
+          <div class="bar-month">Nov</div>
+          <div class="bar-month">Dez</div>
+          <div class="bar-month">Jan</div>
+        </div>
+
+        <!-- Mini Table -->
+        <div class="mini-table">
+          <div class="mini-row">
+            <div class="mini-cat"><div class="mini-dot" style="background:#F59E0B"></div>Alimentação</div>
+            <div style="display:flex;align-items:center;gap:6px">
+              <div class="mini-bar-bg"><div class="mini-bar-fill" style="width:78%;background:#F59E0B"></div></div>
+              <div class="mini-val">R$ 650</div>
+            </div>
+          </div>
+          <div class="mini-row">
+            <div class="mini-cat"><div class="mini-dot" style="background:#3B82F6"></div>Moradia</div>
+            <div style="display:flex;align-items:center;gap:6px">
+              <div class="mini-bar-bg"><div class="mini-bar-fill" style="width:100%;background:#3B82F6"></div></div>
+              <div class="mini-val">R$ 1.380</div>
+            </div>
+          </div>
+          <div class="mini-row">
+            <div class="mini-cat"><div class="mini-dot" style="background:#10B981"></div>Transporte</div>
+            <div style="display:flex;align-items:center;gap:6px">
+              <div class="mini-bar-bg"><div class="mini-bar-fill" style="width:40%;background:#10B981"></div></div>
+              <div class="mini-val">R$ 250</div>
+            </div>
+          </div>
+          <div class="mini-row">
+            <div class="mini-cat"><div class="mini-dot" style="background:#8B5CF6"></div>Saúde</div>
+            <div style="display:flex;align-items:center;gap:6px">
+              <div class="mini-bar-bg"><div class="mini-bar-fill" style="width:33%;background:#8B5CF6"></div></div>
+              <div class="mini-val">R$ 415</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Progress Rings -->
+        <div class="ring-row">
+          <div class="ring-item">
+            <svg width="52" height="52" viewBox="0 0 52 52">
+              <circle cx="26" cy="26" r="22" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="4"/>
+              <circle cx="26" cy="26" r="22" fill="none" stroke="#2DC97E" stroke-width="4"
+                stroke-dasharray="138.23" stroke-dashoffset="41.5" stroke-linecap="round"/>
+              <text x="26" y="30" text-anchor="middle" fill="white" font-size="11" font-family="DM Mono" transform="rotate(90,26,26)">70%</text>
+            </svg>
+            <div class="ring-label">Meta Viagem</div>
+          </div>
+          <div class="ring-item">
+            <svg width="52" height="52" viewBox="0 0 52 52">
+              <circle cx="26" cy="26" r="22" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="4"/>
+              <circle cx="26" cy="26" r="22" fill="none" stroke="#E9C46A" stroke-width="4"
+                stroke-dasharray="138.23" stroke-dashoffset="69.1" stroke-linecap="round"/>
+              <text x="26" y="30" text-anchor="middle" fill="white" font-size="11" font-family="DM Mono" transform="rotate(90,26,26)">50%</text>
+            </svg>
+            <div class="ring-label">Reserva Emergência</div>
+          </div>
+          <div class="ring-item">
+            <svg width="52" height="52" viewBox="0 0 52 52">
+              <circle cx="26" cy="26" r="22" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="4"/>
+              <circle cx="26" cy="26" r="22" fill="none" stroke="#0AAFB8" stroke-width="4"
+                stroke-dasharray="138.23" stroke-dashoffset="22.1" stroke-linecap="round"/>
+              <text x="26" y="30" text-anchor="middle" fill="white" font-size="11" font-family="DM Mono" transform="rotate(90,26,26)">84%</text>
+            </svg>
+            <div class="ring-label">Notebook</div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM SEAL -->
+  <div class="bottom-seal">
+    <div class="seal">
+      <div class="seal-icon">✦</div>
+      PLUG<br>&amp;<br>PLAY
+    </div>
+    <p class="seal-text">
+      <strong>Preencha seus lançamentos</strong> e a planilha
+      calcula tudo automaticamente — gráficos, saldos, metas e muito mais.
+    </p>
+  </div>
+
+</div><!-- /canvas -->
+
+<script>
+// Animação de partículas flutuantes
+const container = document.getElementById('particles');
+const colors = ['#0AAFB8','#E9C46A','#2DC97E','#1D5FBE','#F4A261'];
+for (let i = 0; i < 28; i++) {
+  const p = document.createElement('div');
+  p.className = 'particle';
+  const size = Math.random() * 4 + 2;
+  p.style.cssText = `
+    width:${size}px; height:${size}px;
+    left:${Math.random()*100}%;
+    top:${Math.random()*100}%;
+    background:${colors[Math.floor(Math.random()*colors.length)]};
+    animation-duration:${Math.random()*8+6}s;
+    animation-delay:${Math.random()*8}s;
+  `;
+  container.appendChild(p);
+}
+</script>
+</body>
+</html>
